@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora Power Law</title>
+<meta name="description" content="Calcula la ley de potencias en ciclismo (vatios) o carrera (ritmo por km): pérdida al duplicar la duración, estimaciones, CP y W′ o VC y D′, y zonas de entrenamiento por deportista.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F6F9; --panel:#FFFFFF; --panel2:#F8FAFC; --borde:#E2E8F0; --borde-fuerte:#CBD5E1;
+    --texto:#0F172A; --gris:#5B677A; --rojo:#E0352B; --rojo-suave:#FEF2F2;
+    --z1:#FFFFFF; --z1-borde:#CBD5E1;
+    --z2:#00B050;
+    --z3:#FFE000;
+    --z4:#F97316;
+    --z5:#E0352B;
+    --z6:#7030A0;
+    --z7:#111827;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg); color:var(--texto);
+    font-family:'Roboto', Arial, sans-serif; line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1040px; margin:0 auto; padding:0 20px;}
+
+  /* ---- barra superior de deportistas ---- */
+  .barraDeportistas{
+    position:sticky; top:0; z-index:30;
+    background:var(--panel); border-bottom:1px solid var(--borde);
+    box-shadow:0 2px 8px rgba(15,23,42,.05);
+  }
+  .barraDeportistas .wrap{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; padding-top:10px; padding-bottom:10px; flex-wrap:wrap;
+  }
+  .listaTabsDeportistas{
+    display:flex; align-items:center; gap:6px; flex:1 1 auto;
+    overflow-x:auto; padding-bottom:2px; scrollbar-width:thin;
+  }
+  .tabDep{
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--panel2); color:var(--gris);
+    border:1px solid var(--borde); border-radius:10px;
+    padding:7px 11px; font-size:14px; font-weight:700;
+    cursor:pointer; white-space:nowrap; transition:all .15s ease;
+    user-select:none;
+  }
+  .tabDep:hover{color:var(--texto); border-color:var(--borde-fuerte); background:#fff;}
+  .tabDep.activo{
+    background:var(--texto); color:#fff; border-color:var(--texto);
+    box-shadow:0 2px 6px rgba(15,23,42,.15);
+  }
+  .tabDep .depNombre{max-width:180px; overflow:hidden; text-overflow:ellipsis;}
+  .tabDep .depAccion{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:20px; height:20px; border-radius:6px; border:none;
+    background:transparent; color:inherit; opacity:.65;
+    font-size:13px; padding:0; cursor:pointer; line-height:1;
+  }
+  .tabDep .depAccion:hover{opacity:1; background:rgba(128,128,128,.22);}
+  .tabDep.activo .depAccion:hover{background:rgba(255,255,255,.2);}
+  .tabDep input.editNombre{
+    width:130px; padding:2px 6px; font-size:13px; font-weight:700;
+    border-radius:5px; border:1px solid var(--rojo);
+    background:#fff; color:var(--texto); outline:none;
+  }
+  .btnNuevoDep{
+    display:inline-flex; align-items:center; gap:5px;
+    background:var(--rojo-suave); color:var(--rojo);
+    border:1px dashed #F5A39E; border-radius:10px;
+    padding:7px 12px; font-size:13.5px; font-weight:700;
+    cursor:pointer; white-space:nowrap;
+  }
+  .btnNuevoDep:hover{background:#FEE2E2; border-color:var(--rojo);}
+  .herramientasGuardado{
+    display:flex; align-items:center; gap:8px; flex-shrink:0;
+  }
+  .estadoGuardado{
+    font-size:12px; font-weight:700; color:#15803D;
+    background:#DCFCE7; border:1px solid #BBF7D0;
+    padding:4px 9px; border-radius:99px; white-space:nowrap;
+  }
+  .btnMini{
+    font-family:'Roboto',sans-serif; font-size:12.5px; font-weight:700;
+    padding:6px 10px; border-radius:8px; cursor:pointer;
+    background:var(--panel2); color:var(--gris); border:1px solid var(--borde);
+  }
+  .btnMini:hover{color:var(--texto); border-color:var(--borde-fuerte); background:#fff;}
+
+  /* ---- cabecera principal ---- */
+  .hero{padding:34px 0 8px;}
+  h1{font-weight:900; font-size:clamp(28px,5vw,42px); line-height:1.1; text-transform:uppercase; letter-spacing:.5px; color:var(--texto);}
+  h1 .rojo{color:var(--rojo);}
+  .etiquetaDepActivo{
+    display:inline-flex; align-items:center; gap:8px; margin-bottom:10px;
+    font-size:13px; font-weight:700; color:var(--gris);
+    background:#fff; border:1px solid var(--borde); padding:4px 12px; border-radius:99px;
+  }
+  .etiquetaDepActivo strong{color:var(--texto);}
+  .hero p.sub{color:var(--gris); max-width:820px; margin-top:12px; font-size:16.5px;}
+  .hero p.sub strong{color:var(--texto);}
+  h2{font-weight:900; font-size:clamp(20px,3.2vw,26px); text-transform:uppercase; letter-spacing:.4px; margin-bottom:6px; color:var(--texto);}
+  h2 .num{color:var(--rojo); margin-right:8px;}
+  section{padding:30px 0 6px;}
+  .card{
+    background:var(--panel); border:1px solid var(--borde); border-radius:14px;
+    padding:22px; margin-top:14px;
+    box-shadow:0 1px 3px rgba(15,23,42,.04);
+  }
+  .nota{color:var(--gris); font-size:14px; margin-top:8px;}
+  .nota strong{color:var(--texto);}
+
+  /* ---- pestañas de deporte ---- */
+  .tabsBarra{margin-top:22px; display:flex; gap:12px; flex-wrap:wrap;}
+  .tab{
+    font-family:'Roboto',sans-serif; font-weight:900; font-size:15px; letter-spacing:.8px;
+    text-transform:uppercase; cursor:pointer; border-radius:12px; padding:13px 22px;
+    background:var(--panel); color:var(--gris); border:1px solid var(--borde); text-align:left;
+    transition:all .15s ease;
+  }
+  .tab:hover{color:var(--texto); border-color:var(--borde-fuerte);}
+  .tab.activo{background:var(--rojo); color:#fff; border-color:var(--rojo); box-shadow:0 4px 12px rgba(224,53,43,.22);}
+  .tab.activo:hover{color:#fff; border-color:var(--rojo);}
+  .tab small{display:block; font-weight:500; font-size:11.5px; letter-spacing:.6px; margin-top:2px; opacity:.9; text-transform:none;}
+
+  /* ---- entradas ---- */
+  .instrucciones{color:var(--gris); font-size:15px; margin-top:8px; max-width:840px;}
+  .instrucciones li{margin:6px 0 6px 18px;}
+  .instrucciones strong{color:var(--texto);}
+  table.inputs{width:100%; border-collapse:collapse; margin-top:6px;}
+  table.inputs th{color:var(--gris); font-size:12px; text-transform:uppercase; letter-spacing:1px; text-align:left; padding:6px 8px; font-weight:700;}
+  table.inputs td{padding:6px 8px;}
+  table.inputs td.lbl{color:var(--gris); font-size:14px; font-weight:500; white-space:nowrap;}
+  input[type=number]{
+    width:100%; max-width:120px; background:var(--panel2); color:var(--texto);
+    border:1px solid var(--borde-fuerte); border-radius:8px; padding:10px 10px;
+    font-family:'Roboto',sans-serif; font-size:16px; font-weight:500;
+  }
+  input[type=number]:focus{outline:2px solid var(--rojo); border-color:var(--rojo); background:#fff;}
+  input.mal{border-color:var(--rojo); outline:1px solid var(--rojo); background:var(--rojo-suave);}
+  .opcionales{display:flex; gap:26px; flex-wrap:wrap; margin-top:18px; padding-top:16px; border-top:1px dashed var(--borde-fuerte);}
+  .opcionales label{display:block; color:var(--gris); font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; margin-bottom:5px;}
+  .acciones{margin-top:16px; display:flex; gap:12px; flex-wrap:wrap;}
+  button.btnAccion{
+    font-family:'Roboto',sans-serif; font-weight:700; font-size:14px;
+    border-radius:8px; padding:10px 16px; cursor:pointer; border:1px solid var(--borde-fuerte);
+    background:var(--panel2); color:var(--texto);
+  }
+  button.btnAccion:hover{border-color:var(--texto); background:#fff;}
+  .avisos{margin-top:14px;}
+  .avisos div{
+    background:#FEF2F2; border:1px solid #FECACA; color:#991B1B;
+    padding:10px 14px; border-radius:8px; font-size:14px; margin-top:8px; font-weight:500;
+  }
+  .avisos div.info{background:#EFF6FF; border-color:#BFDBFE; color:#1E40AF;}
+
+  /* ---- resultados ---- */
+  #zonaResultados.apagado{opacity:.3; pointer-events:none; filter:grayscale(.8);}
+  .grid3{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-top:14px;}
+  .stat{
+    background:var(--panel); border:1px solid var(--borde); border-radius:14px; padding:20px;
+    box-shadow:0 1px 3px rgba(15,23,42,.04);
+  }
+  .stat .titulo{color:var(--gris); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1px;}
+  .stat .valor{font-size:clamp(30px,4.5vw,42px); font-weight:900; margin-top:6px; line-height:1.05; color:var(--texto);}
+  .stat .valor small{font-size:.45em; font-weight:700; color:var(--gris);}
+  .stat .detalle{color:var(--gris); font-size:13.5px; margin-top:8px;}
+  .stat.destacado{border-color:#F5A39E; background:linear-gradient(160deg,#FFF5F5,#FFFFFF 65%);}
+  .stat.destacado .valor{color:var(--rojo);}
+  .sello{display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px;}
+  .sello.ok{background:#DCFCE7; color:#166534; border:1px solid #86EFAC;}
+  .sello.medio{background:#FEF9C3; color:#854D0E; border:1px solid #FDE047;}
+  .sello.malo{background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5;}
+
+  /* ---- tablas de resultados ---- */
+  .scrollx{overflow-x:auto;}
+  table.datos{width:100%; border-collapse:collapse; margin-top:6px; min-width:520px;}
+  table.datos th{
+    text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:1px;
+    color:var(--gris); font-weight:700; padding:10px 12px; border-bottom:2px solid var(--borde);
+  }
+  table.datos td{padding:12px 12px; border-bottom:1px solid var(--borde); font-size:15.5px;}
+  table.datos tr:last-child td{border-bottom:none;}
+  table.datos td.principal{font-weight:700; font-size:16.5px; color:var(--texto);}
+  table.datos td.gris{color:var(--gris);}
+
+  /* ---- zonas (7 zonas) ---- */
+  table.zonas{min-width:780px;}
+  table.zonas td{vertical-align:top;}
+  .chipZona{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:38px; height:38px; border-radius:9px; font-weight:900; font-size:16px;
+  }
+  .z1 .chipZona{background:var(--z1); color:var(--texto); border:1.5px solid var(--z1-borde);}
+  .z2 .chipZona{background:var(--z2); color:#fff;}
+  .z3 .chipZona{background:var(--z3); color:#2B2500;}
+  .z4 .chipZona{background:var(--z4); color:#fff;}
+  .z5 .chipZona{background:var(--z5); color:#fff;}
+  .z6 .chipZona{background:var(--z6); color:#fff;}
+  .z7 .chipZona{background:var(--z7); color:#fff;}
+
+  tr.z1{border-left:5px solid var(--z1-borde);}
+  tr.z2{border-left:5px solid var(--z2);}
+  tr.z3{border-left:5px solid var(--z3);}
+  tr.z4{border-left:5px solid var(--z4);}
+  tr.z5{border-left:5px solid var(--z5);}
+  tr.z6{border-left:5px solid var(--z6);}
+  tr.z7{border-left:5px solid var(--z7);}
+
+  .nombreZona{font-weight:700; font-size:14.5px; letter-spacing:.3px; color:var(--texto);}
+  .descZona{color:var(--gris); font-size:13.5px; margin-top:2px; max-width:340px;}
+
+  /* ---- gráfico ---- */
+  .graficoCaja{position:relative;}
+  #tooltip{
+    position:absolute; display:none; pointer-events:none; z-index:5;
+    background:#FFFFFF; border:1px solid var(--borde-fuerte); border-radius:8px;
+    padding:8px 12px; font-size:13px; white-space:nowrap; box-shadow:0 8px 24px rgba(15,23,42,.12);
+  }
+  #tooltip .t{color:var(--gris); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px;}
+  #tooltip .pl{color:var(--rojo); font-weight:700;}
+  #tooltip .cp{color:#2563EB; font-weight:700;}
+  svg text{font-family:'Roboto',sans-serif;}
+
+  /* ---- explicación ---- */
+  details{border:1px solid var(--borde); border-radius:12px; margin-top:12px; background:var(--panel);}
+  details summary{
+    cursor:pointer; padding:16px 20px; font-weight:700; font-size:16px; list-style:none;
+    display:flex; align-items:center; gap:10px; color:var(--texto);
+  }
+  details summary::before{content:"+"; color:var(--rojo); font-weight:900; font-size:20px; line-height:1;}
+  details[open] summary::before{content:"–";}
+  details .cuerpo{padding:0 20px 18px; color:var(--gris); font-size:15px;}
+  details .cuerpo p{margin-bottom:10px;}
+  details .cuerpo strong{color:var(--texto);}
+
+  footer{margin-top:52px; border-top:1px solid var(--borde); padding:24px 0 38px; background:var(--panel);}
+  footer .wrap{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;}
+  footer p{color:var(--gris); font-size:13.5px;}
+
+  @media (max-width:640px){
+    input[type=number]{max-width:none;}
+    table.inputs td.lbl{display:none;}
+    .herramientasGuardado{width:100%; justify-content:flex-end;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="barraDeportistas" aria-label="Pestañas de deportistas">
+  <div class="wrap">
+    <div class="listaTabsDeportistas" id="listaTabsDeportistas"></div>
+    <button type="button" class="btnNuevoDep" id="btnNuevoDep" title="Añadir una pestaña para otro deportista">+ Deportista</button>
+    <div class="herramientasGuardado">
+      <span class="estadoGuardado" id="estadoGuardado">✓ Guardado</span>
+      <button type="button" class="btnMini" id="btnExportar" title="Descargar copia de seguridad de todos los deportistas">Exportar</button>
+      <button type="button" class="btnMini" id="btnImportar" title="Cargar copia de seguridad (.json)">Importar</button>
+      <input type="file" id="inputImportar" accept=".json,application/json" style="display:none">
+    </div>
+  </div>
+</nav>
+
+<div class="hero wrap">
+  <div class="etiquetaDepActivo">Deportista activo: <strong id="nombreDepBanner">Deportista 1</strong></div>
+  <h1>Calculadora <span class="rojo">Power Law</span></h1>
+  <p class="sub">Descubre la función que mejor modela el rendimiento. La ley de potencias dice algo muy
+  simple: <strong>cada vez que duplicas la duración del esfuerzo pierdes aproximadamente el mismo
+  porcentaje de potencia o de velocidad</strong>. Ese porcentaje es tu firma como deportista: cuanto menor, más
+  fondista; cuanto mayor, más explosivo. Elige deporte y, con 2-4 esfuerzos máximos, obtendrás el perfil,
+  las estimaciones para esfuerzos largos y las zonas de entrenamiento.</p>
+  <div class="tabsBarra">
+    <button type="button" class="tab activo" id="tabBici">Ciclismo<small>por potencia (vatios)</small></button>
+    <button type="button" class="tab" id="tabCarrera">Carrera<small>por ritmo (min/km)</small></button>
+  </div>
+</div>
+
+<section class="wrap" id="entradas">
+  <h2><span class="num">1</span>Introduce los esfuerzos</h2>
+  <ul class="instrucciones" id="instBici">
+    <li>Entre <strong>2 y 4 esfuerzos máximos</strong>, con duraciones entre <strong>4 y 600 minutos</strong> (10 horas).</li>
+    <li>El test corto debería durar entre 4 y 10 minutos, y el largo, como poco, el doble que el corto.</li>
+    <li>Usa esfuerzos recientes, bien hechos y en condiciones similares (temperatura, altitud, material). La calidad del modelo depende de la calidad de los datos.</li>
+  </ul>
+  <ul class="instrucciones" id="instCarrera" style="display:none">
+    <li>Entre <strong>2 y 4 esfuerzos máximos de carrera</strong>: los metros recorridos y el tiempo empleado, con duraciones entre <strong>4 y 600 minutos</strong> (10 horas).</li>
+    <li>El test corto debería durar entre 4 y 10 minutos (por ejemplo 1500-3000 m), y el largo, como poco, el doble que el corto.</li>
+    <li>Usa esfuerzos recientes, bien hechos y en condiciones similares (temperatura, desnivel, terreno). La calidad del modelo depende de la calidad de los datos.</li>
+  </ul>
+  <div class="card">
+    <table class="inputs">
+      <thead>
+        <tr id="cabBici"><th></th><th>Minutos</th><th>Segundos</th><th>Potencia media (W)</th></tr>
+        <tr id="cabCarrera" style="display:none"><th></th><th>Metros</th><th>Minutos</th><th>Segundos</th></tr>
+      </thead>
+      <tbody id="filasBici"></tbody>
+      <tbody id="filasCarrera" style="display:none"></tbody>
+    </table>
+    <div class="opcionales">
+      <div id="cajaPeso">
+        <label for="peso">Peso (kg) — opcional</label>
+        <input type="number" id="peso" min="30" max="150" step="0.1" placeholder="p. ej. 68">
+      </div>
+      <div>
+        <label for="fcmax">FC máxima (ppm) — opcional</label>
+        <input type="number" id="fcmax" min="120" max="230" step="1" placeholder="p. ej. 190">
+      </div>
+    </div>
+    <div class="acciones">
+      <button type="button" class="btnAccion" id="btnEjemplo">Probar con datos de ejemplo</button>
+      <button type="button" class="btnAccion" id="btnBorrar">Borrar datos de este deportista</button>
+    </div>
+    <div class="avisos" id="avisos"></div>
+  </div>
+</section>
+
+<div id="zonaResultados" class="apagado">
+
+<section class="wrap">
+  <h2><span class="num">2</span>Ley de potencias</h2>
+  <div class="grid3">
+    <div class="stat destacado">
+      <div class="titulo">Cada vez que duplicas la duración pierdes</div>
+      <div class="valor" id="perdida">—</div>
+      <div class="detalle" id="detallePerdida"></div>
+    </div>
+    <div class="stat">
+      <div class="titulo">Perfil</div>
+      <div class="valor" id="perfil" style="font-size:clamp(21px,3.2vw,29px)">—</div>
+      <div class="detalle" id="detallePerfil"></div>
+    </div>
+    <div class="stat">
+      <div class="titulo">Ajuste del modelo (R²)</div>
+      <div class="valor" id="r2">—</div>
+      <div style="margin-top:8px" id="selloR2"></div>
+      <div class="detalle" id="notaR2"></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2><span class="num">3</span><span id="tituloSec3">Potencias estimadas</span></h2>
+  <p class="nota" id="notaSec3"></p>
+  <div class="card scrollx">
+    <table class="datos" id="tablaEstimaciones">
+      <thead><tr id="cabEstimaciones"></tr></thead>
+      <tbody><tr id="filaEstW"></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2><span class="num">4</span><span id="tituloSec4">CP y W′</span></h2>
+  <p class="nota" id="notaSec4"></p>
+  <div class="grid3">
+    <div class="stat">
+      <div class="titulo" id="tituloCP">Potencia crítica (CP)</div>
+      <div class="valor" id="cp">—</div>
+      <div class="detalle" id="cpkg"></div>
+    </div>
+    <div class="stat">
+      <div class="titulo" id="tituloWp">W′ (reserva de trabajo)</div>
+      <div class="valor" id="wprima">—</div>
+      <div class="detalle" id="detalleWp">Trabajo disponible por encima de la CP, según el modelo.</div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2><span class="num">5</span><span id="tituloSec5">Ley de potencias vs. potencia crítica</span></h2>
+  <p class="nota" id="notaSec5"></p>
+  <div class="card graficoCaja">
+    <div id="grafico"></div>
+    <div id="tooltip"></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2><span class="num">6</span>Zonas de entrenamiento</h2>
+  <p class="nota"><span id="notaZonas"></span> <span id="notaFC"></span></p>
+  <div class="card scrollx">
+    <table class="datos zonas">
+      <thead>
+        <tr>
+          <th>Zona</th><th>Nombre</th><th id="thMedida">Potencia</th><th id="thWkg" style="display:none">W/kg</th>
+          <th>Frecuencia cardíaca</th><th>RPE (1-10)</th><th>Descripción</th>
+        </tr>
+      </thead>
+      <tbody id="cuerpoZonas"></tbody>
+    </table>
+  </div>
+</section>
+
+</div><!-- /zonaResultados -->
+
+<section class="wrap">
+  <h2>¿Quieres saber más?</h2>
+  <details>
+    <summary>¿Qué es la ley de potencias y por qué modela mejor los esfuerzos largos?</summary>
+    <div class="cuerpo">
+      <p>La forma clásica de modelar la relación potencia-duración (o velocidad-duración) es la curva hiperbólica de la
+      <strong>potencia crítica</strong> — la <strong>velocidad crítica</strong> en carrera: útil entre ~2 y 20 minutos,
+      pero fuera de ese rango falla, porque asume que existe una intensidad que podrías sostener indefinidamente.</p>
+      <p>La <strong>ley de potencias</strong> propone otra cosa: la pérdida es <strong>proporcional</strong>.
+      Si de 5' a 10' pierdes un 7 %, de 10' a 20' pierdes otro 7 %, y de 40' a 1h20' otro 7 %. No hay asíntota:
+      el rendimiento sigue bajando siempre, cada vez más despacio en términos absolutos, pero en la misma proporción.
+      Por eso modela mucho mejor los esfuerzos largos (más de 20-40 minutos), donde los modelos críticos se vuelven
+      demasiado optimistas.</p>
+      <p>Esta calculadora ajusta ese modelo a tus esfuerzos y comprueba la calidad del ajuste con la R².
+      En ciclismo se aplica a la potencia; en carrera, a la velocidad (y su ritmo por kilómetro).</p>
+    </div>
+  </details>
+  <details>
+    <summary>¿Para qué sirve?</summary>
+    <div class="cuerpo">
+      <p><strong>1. Estimar el rendimiento y el pacing en esfuerzos largos.</strong> ¿A qué potencia subir un
+      puerto de una hora? ¿A qué ritmo correr una maratón? Con dos o tres tests bien hechos tienes una
+      estimación realista, sin heurísticos genéricos ni testear cada duración.</p>
+      <p><strong>2. Conocer el perfil del deportista.</strong> La pérdida al duplicar te dice si es más explosivo o más fondista,
+      y orienta sobre qué tipo de pruebas se ajustan mejor y qué interesa entrenar.</p>
+      <p><strong>3. Seguir la evolución.</strong> Repite los tests cada cierto tiempo y compara la curva: verás
+      si pivota hacia la resistencia o hacia la explosividad con el entrenamiento.</p>
+      <p><strong>4. Definir zonas de entrenamiento.</strong> En vez de porcentajes de un test de 20 minutos (con gran componente
+      anaeróbico), las zonas salen de intensidades estimadas para duraciones reales: el techo de zona 2 es lo que
+      se podría sostener durante horas, no un porcentaje arbitrario.</p>
+    </div>
+  </details>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Calculadora Power Law — Modelo potencia/velocidad-duración por deportista.</p>
+    <p>Los datos se guardan automáticamente en este navegador. Usa <strong>Exportar</strong> si deseas una copia externa.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- utilidades ---------- */
+  const $ = id => document.getElementById(id);
+  const fmt = (x, dec=0) => x.toLocaleString('es-ES', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+  const fmtPct = p => {
+    const val = Math.round(p * 1000) / 10; // porcentaje con 1 decimal máx
+    return Number.isInteger(val) ? fmt(val, 0) : fmt(val, 1);
+  };
+  const STORAGE_KEY = 'powerlaw_deportistas_v1';
+  const NFILAS = 4;
+
+  function uid(){
+    return 'dep_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+  function crearDeportista(nombre){
+    return {
+      id: uid(),
+      nombre: nombre,
+      modo: 'bici',
+      bici: Array.from({length: NFILAS}, () => ['', '', '']),
+      carrera: Array.from({length: NFILAS}, () => ['', '', '']),
+      peso: '',
+      fcmax: ''
+    };
+  }
+
+  function fmtDur(seg){
+    if (seg < 60) return fmt(seg) + '"';
+    if (seg < 3600){
+      const m = Math.floor(seg/60), s = Math.round(seg%60);
+      return s ? m + "' " + s + '"' : m + "'";
+    }
+    const h = Math.floor(seg/3600), m = Math.round((seg%3600)/60);
+    return m ? h + ' h ' + m + "'" : h + ' h';
+  }
+  function fmtRitmo(segkm, unidad){
+    let m = Math.floor(segkm/60), s = Math.round(segkm % 60);
+    if (s === 60){ m += 1; s = 0; }
+    return m + ':' + String(s).padStart(2,'0') + (unidad ? ' /km' : '');
+  }
+
+  /* ---------- estado y persistencia ---------- */
+  let estado = {
+    activoId: null,
+    deportistas: []
+  };
+  let editandoId = null;
+  let timerGuardado = null;
+
+  function cargarEstado(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw){
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.deportistas) && parsed.deportistas.length > 0){
+          estado = parsed;
+          // asegurar integridad de cada deportista
+          estado.deportistas.forEach((d, idx) => {
+            if (!d.id) d.id = uid();
+            if (!d.nombre) d.nombre = 'Deportista ' + (idx + 1);
+            if (d.modo !== 'bici' && d.modo !== 'carrera') d.modo = 'bici';
+            if (!Array.isArray(d.bici) || d.bici.length !== NFILAS) d.bici = Array.from({length: NFILAS}, () => ['', '', '']);
+            if (!Array.isArray(d.carrera) || d.carrera.length !== NFILAS) d.carrera = Array.from({length: NFILAS}, () => ['', '', '']);
+            if (d.peso === undefined) d.peso = '';
+            if (d.fcmax === undefined) d.fcmax = '';
+          });
+          if (!estado.deportistas.some(d => d.id === estado.activoId)){
+            estado.activoId = estado.deportistas[0].id;
+          }
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn('No se pudo leer localStorage:', e);
+    }
+    const primero = crearDeportista('Deportista 1');
+    estado = { activoId: primero.id, deportistas: [primero] };
+  }
+
+  function guardarEstado(){
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+      const el = $('estadoGuardado');
+      el.textContent = '✓ Guardado';
+      el.style.opacity = '1';
+      clearTimeout(timerGuardado);
+      timerGuardado = setTimeout(() => { el.style.opacity = '.85'; }, 1200);
+    } catch (e) {
+      const el = $('estadoGuardado');
+      el.textContent = '⚠ Sin almacenamiento local';
+      el.style.background = '#FEF2F2';
+      el.style.color = '#991B1B';
+      el.style.borderColor = '#FECACA';
+    }
+  }
+
+  function depActivo(){
+    return estado.deportistas.find(d => d.id === estado.activoId) || estado.deportistas[0];
+  }
+
+  /* ---------- construir filas de entrada ---------- */
+  const filasB = $('filasBici'), filasC = $('filasCarrera');
+  for (let i=0;i<NFILAS;i++){
+    const trb = document.createElement('tr');
+    trb.innerHTML =
+      '<td class="lbl">Esfuerzo '+(i+1)+(i>1?' (opcional)':'')+'</td>'+
+      '<td><input type="number" id="b_min'+i+'" min="0" max="600" step="1" placeholder="min"></td>'+
+      '<td><input type="number" id="b_seg'+i+'" min="0" max="59" step="1" placeholder="seg"></td>'+
+      '<td><input type="number" id="b_pot'+i+'" min="1" max="2000" step="1" placeholder="vatios"></td>';
+    filasB.appendChild(trb);
+    const trc = document.createElement('tr');
+    trc.innerHTML =
+      '<td class="lbl">Esfuerzo '+(i+1)+(i>1?' (opcional)':'')+'</td>'+
+      '<td><input type="number" id="c_met'+i+'" min="0" max="300000" step="1" placeholder="metros"></td>'+
+      '<td><input type="number" id="c_min'+i+'" min="0" max="600" step="1" placeholder="min"></td>'+
+      '<td><input type="number" id="c_seg'+i+'" min="0" max="59" step="1" placeholder="seg"></td>';
+    filasC.appendChild(trc);
+  }
+
+  function volcarFormularioAlDeportista(){
+    const dep = depActivo();
+    if (!dep) return;
+    for (let i=0;i<NFILAS;i++){
+      dep.bici[i] = [$('b_min'+i).value, $('b_seg'+i).value, $('b_pot'+i).value];
+      dep.carrera[i] = [$('c_met'+i).value, $('c_min'+i).value, $('c_seg'+i).value];
+    }
+    dep.peso = $('peso').value;
+    dep.fcmax = $('fcmax').value;
+    guardarEstado();
+  }
+
+  function cargarDeportistaAlFormulario(){
+    const dep = depActivo();
+    if (!dep) return;
+    $('nombreDepBanner').textContent = dep.nombre;
+    for (let i=0;i<NFILAS;i++){
+      $('b_min'+i).value = dep.bici[i][0] ?? '';
+      $('b_seg'+i).value = dep.bici[i][1] ?? '';
+      $('b_pot'+i).value = dep.bici[i][2] ?? '';
+      $('c_met'+i).value = dep.carrera[i][0] ?? '';
+      $('c_min'+i).value = dep.carrera[i][1] ?? '';
+      $('c_seg'+i).value = dep.carrera[i][2] ?? '';
+      ['b_min','b_seg','b_pot','c_met','c_min','c_seg'].forEach(p => $(p+i).classList.remove('mal'));
+    }
+    $('peso').value = dep.peso ?? '';
+    $('fcmax').value = dep.fcmax ?? '';
+    aplicarModo(dep.modo || 'bici', false);
+  }
+
+  /* ---------- render pestañas de deportistas ---------- */
+  function renderTabsDeportistas(){
+    const cont = $('listaTabsDeportistas');
+    cont.innerHTML = '';
+    estado.deportistas.forEach(dep => {
+      const esActivo = dep.id === estado.activoId;
+      const div = document.createElement('div');
+      div.className = 'tabDep' + (esActivo ? ' activo' : '');
+      div.title = 'Haz clic para seleccionar · Doble clic para renombrar';
+
+      if (editandoId === dep.id){
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'editNombre';
+        inp.value = dep.nombre;
+        inp.maxLength = 40;
+        const confirmar = () => {
+          const nuevo = inp.value.trim();
+          if (nuevo) dep.nombre = nuevo;
+          editandoId = null;
+          guardarEstado();
+          renderTabsDeportistas();
+          $('nombreDepBanner').textContent = depActivo().nombre;
+        };
+        inp.addEventListener('keydown', ev => {
+          if (ev.key === 'Enter'){ ev.preventDefault(); confirmar(); }
+          else if (ev.key === 'Escape'){ editandoId = null; renderTabsDeportistas(); }
+        });
+        inp.addEventListener('blur', confirmar);
+        div.appendChild(inp);
+        cont.appendChild(div);
+        setTimeout(() => { inp.focus(); inp.select(); }, 0);
+        return;
+      }
+
+      const span = document.createElement('span');
+      span.className = 'depNombre';
+      span.textContent = dep.nombre;
+      div.appendChild(span);
+
+      const btnEdit = document.createElement('button');
+      btnEdit.type = 'button';
+      btnEdit.className = 'depAccion';
+      btnEdit.title = 'Cambiar nombre';
+      btnEdit.textContent = '✎';
+      btnEdit.addEventListener('click', ev => {
+        ev.stopPropagation();
+        editandoId = dep.id;
+        renderTabsDeportistas();
+      });
+      div.appendChild(btnEdit);
+
+      if (estado.deportistas.length > 1){
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'depAccion';
+        btnDel.title = 'Eliminar pestaña';
+        btnDel.textContent = '×';
+        btnDel.addEventListener('click', ev => {
+          ev.stopPropagation();
+          if (!confirm('¿Eliminar la pestaña de "' + dep.nombre + '" y todos sus datos?')) return;
+          const idx = estado.deportistas.findIndex(x => x.id === dep.id);
+          estado.deportistas.splice(idx, 1);
+          if (estado.activoId === dep.id){
+            estado.activoId = estado.deportistas[Math.max(0, idx - 1)].id;
+          }
+          guardarEstado();
+          renderTabsDeportistas();
+          cargarDeportistaAlFormulario();
+        });
+        div.appendChild(btnDel);
+      }
+
+      div.addEventListener('click', () => {
+        if (estado.activoId === dep.id) return;
+        volcarFormularioAlDeportista();
+        estado.activoId = dep.id;
+        guardarEstado();
+        renderTabsDeportistas();
+        cargarDeportistaAlFormulario();
+      });
+      div.addEventListener('dblclick', ev => {
+        ev.stopPropagation();
+        editandoId = dep.id;
+        renderTabsDeportistas();
+      });
+
+      cont.appendChild(div);
+    });
+  }
+
+  $('btnNuevoDep').addEventListener('click', () => {
+    volcarFormularioAlDeportista();
+    const num = estado.deportistas.length + 1;
+    const nuevo = crearDeportista('Deportista ' + num);
+    estado.deportistas.push(nuevo);
+    estado.activoId = nuevo.id;
+    editandoId = nuevo.id; // abrir edición directa para poner su nombre al instante
+    guardarEstado();
+    renderTabsDeportistas();
+    cargarDeportistaAlFormulario();
+  });
+
+  /* ---------- exportar / importar copia de seguridad ---------- */
+  $('btnExportar').addEventListener('click', () => {
+    volcarFormularioAlDeportista();
+    const blob = new Blob([JSON.stringify(estado, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const fecha = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = 'powerlaw-deportistas-' + fecha + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  $('btnImportar').addEventListener('click', () => $('inputImportar').click());
+  $('inputImportar').addEventListener('change', ev => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || !Array.isArray(data.deportistas) || data.deportistas.length === 0){
+          alert('El archivo no tiene el formato de copia de seguridad esperado.');
+          return;
+        }
+        if (!confirm('¿Cargar ' + data.deportistas.length + ' deportista(s) desde el archivo? Esto reemplazará las pestañas actuales.')) return;
+        estado = data;
+        if (!estado.deportistas.some(d => d.id === estado.activoId)){
+          estado.activoId = estado.deportistas[0].id;
+        }
+        guardarEstado();
+        renderTabsDeportistas();
+        cargarDeportistaAlFormulario();
+      } catch (err) {
+        alert('No se pudo leer el archivo JSON.');
+      } finally {
+        ev.target.value = '';
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- eventos de formulario ---------- */
+  let modo = 'bici';
+
+  document.querySelectorAll('#entradas input[type=number]').forEach(el => {
+    el.addEventListener('input', () => {
+      volcarFormularioAlDeportista();
+      calcular();
+    });
+  });
+
+  $('btnEjemplo').addEventListener('click', function(){
+    if (modo === 'bici'){
+      const demo = [[5,0,532],[12,0,488],[35,0,441]];
+      for (let i=0;i<NFILAS;i++){
+        $('b_min'+i).value = demo[i] ? demo[i][0] : '';
+        $('b_seg'+i).value = demo[i] ? demo[i][1] : '';
+        $('b_pot'+i).value = demo[i] ? demo[i][2] : '';
+      }
+      $('peso').value = 63;
+    } else {
+      const demo = [[3000,11,30],[10000,41,20],[21100,91,30]];
+      for (let i=0;i<NFILAS;i++){
+        $('c_met'+i).value = demo[i] ? demo[i][0] : '';
+        $('c_min'+i).value = demo[i] ? demo[i][1] : '';
+        $('c_seg'+i).value = demo[i] ? demo[i][2] : '';
+      }
+    }
+    $('fcmax').value = 190;
+    volcarFormularioAlDeportista();
+    calcular();
+  });
+
+  $('btnBorrar').addEventListener('click', function(){
+    if (!confirm('¿Borrar los datos introducidos para "' + depActivo().nombre + '"?')) return;
+    document.querySelectorAll('#entradas input[type=number]').forEach(el => {el.value=''; el.classList.remove('mal');});
+    volcarFormularioAlDeportista();
+    calcular();
+  });
+
+  /* ---------- lectura y validación ---------- */
+  function leerPuntos(){
+    const puntos = [], avisos = [];
+    for (let i=0;i<NFILAS;i++){
+      let t, y;
+      if (modo === 'bici'){
+        const eMin = $('b_min'+i), eSeg = $('b_seg'+i), ePot = $('b_pot'+i);
+        [eMin,eSeg,ePot].forEach(e => e.classList.remove('mal'));
+        if (eMin.value==='' && eSeg.value==='' && ePot.value==='') continue;
+        t = parseFloat(eMin.value||'0')*60 + parseFloat(eSeg.value||'0');
+        y = parseFloat(ePot.value||'0');
+        if (!(y>0) || !(t>0)){
+          avisos.push('Esfuerzo '+(i+1)+': completa duración y potencia.');
+          if(!(t>0)) eMin.classList.add('mal');
+          if(!(y>0)) ePot.classList.add('mal');
+          continue;
+        }
+        if (t < 240 || t > 36000){
+          avisos.push('Esfuerzo '+(i+1)+': la duración debe estar entre 4 y 600 minutos (has puesto '+fmtDur(t)+'). No se usará en el cálculo.');
+          eMin.classList.add('mal');
+          continue;
+        }
+      } else {
+        const eMet = $('c_met'+i), eMin = $('c_min'+i), eSeg = $('c_seg'+i);
+        [eMet,eMin,eSeg].forEach(e => e.classList.remove('mal'));
+        if (eMet.value==='' && eMin.value==='' && eSeg.value==='') continue;
+        const d = parseFloat(eMet.value||'0');
+        t = parseFloat(eMin.value||'0')*60 + parseFloat(eSeg.value||'0');
+        if (!(d>0) || !(t>0)){
+          avisos.push('Esfuerzo '+(i+1)+': completa metros y tiempo.');
+          if(!(t>0)) eMin.classList.add('mal');
+          if(!(d>0)) eMet.classList.add('mal');
+          continue;
+        }
+        if (t < 240 || t > 36000){
+          avisos.push('Esfuerzo '+(i+1)+': la duración debe estar entre 4 y 600 minutos (has puesto '+fmtDur(t)+'). No se usará en el cálculo.');
+          eMin.classList.add('mal');
+          continue;
+        }
+        if (d < 400 || d > 300000){
+          avisos.push('Esfuerzo '+(i+1)+': revisa los metros ('+fmt(d)+' m no parece una distancia de test válida). No se usará en el cálculo.');
+          eMet.classList.add('mal');
+          continue;
+        }
+        y = d / t; // velocidad m/s
+      }
+      puntos.push({t:t, y:y});
+    }
+    puntos.sort((a,b)=>a.t-b.t);
+    for (let j=1;j<puntos.length;j++){
+      if (puntos[j].t === puntos[j-1].t){
+        avisos.push('Hay dos esfuerzos con la misma duración ('+fmtDur(puntos[j].t)+'): usa duraciones distintas.');
+        return {puntos:[], avisos:avisos};
+      }
+    }
+    if (puntos.length >= 2){
+      if (puntos[puntos.length-1].t < 2*puntos[0].t)
+        avisos.push('Recomendación: el esfuerzo largo debería durar al menos el doble que el corto para que el modelo sea fiable.');
+      for (let j=1;j<puntos.length;j++){
+        if (puntos[j].y >= puntos[j-1].y){
+          avisos.push(modo==='bici'
+            ? 'Revisa tus datos: un esfuerzo más largo ('+fmtDur(puntos[j].t)+') tiene igual o más potencia que uno más corto. La potencia debería bajar al aumentar la duración.'
+            : 'Revisa tus datos: un esfuerzo más largo ('+fmtDur(puntos[j].t)+') tiene una velocidad media igual o mayor que uno más corto. El ritmo debería empeorar al aumentar la duración.');
+          break;
+        }
+      }
+    }
+    return {puntos:puntos, avisos:avisos};
+  }
+
+  /* ---------- matemáticas ---------- */
+  function ajustePowerLaw(puntos){
+    const n = puntos.length;
+    let sx=0, sy=0, sxx=0, sxy=0, syy=0;
+    for (const q of puntos){
+      const x = Math.log(q.t), y = Math.log(q.y);
+      sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; syy+=y*y;
+    }
+    const B = (n*sxy - sx*sy) / (n*sxx - sx*sx);
+    const A = Math.exp((sy - B*sx)/n);
+    let r2 = 1;
+    const denY = n*syy - sy*sy;
+    if (n > 2 && denY > 1e-12){
+      const r = (n*sxy - sx*sy) / Math.sqrt((n*sxx - sx*sx)*denY);
+      r2 = r*r;
+    }
+    return {A:A, B:B, r2:r2};
+  }
+
+  function ajusteCritico(puntos){
+    const n = puntos.length;
+    let st=0, sw=0, stt=0, stw=0;
+    for (const q of puntos){
+      const w = q.y*q.t;
+      st+=q.t; sw+=w; stt+=q.t*q.t; stw+=q.t*w;
+    }
+    const crit = (n*stw - st*sw) / (n*stt - st*st);
+    const res  = (sw - crit*st)/n;
+    return {crit:crit, res:res};
+  }
+
+  /* ---------- constantes de presentación ---------- */
+  const DURACIONES_TABLA = [
+    {t:600,   n:"10'"}, {t:1200,  n:"20'"}, {t:1800,  n:"30'"}, {t:3600,  n:'1 h'},
+    {t:7200,  n:'2 h'}, {t:10800, n:'3 h'}, {t:18000, n:'5 h'}, {t:28800, n:'8 h'}
+  ];
+
+  // 7 Zonas: Z1 y Z2 iguales; antigua Z3 partida en dos (Z3 amarillo mitad inferior, Z4 naranja mitad superior);
+  // antigua Z4 -> Z5 (VO2max); antigua Z5 -> Z6; antigua Z6 -> Z7.
+  const ZONAS = [
+    {z:1, css:'z1', nombre:'RECUPERACIÓN', rpe:'1 a 2', fc:[0,0.65],
+     db:'Ritmo de paseo, calentamiento, vuelta a la calma y recuperación entre series.',
+     dc:'Ritmo de paseo, calentamiento, vuelta a la calma y recuperación entre series.'},
+    {z:2, css:'z2', nombre:'CAPACIDAD AERÓBICA EXTENSIVA', rpe:'3 a 5', fc:[0.65,0.80],
+     db:'Por debajo del umbral aeróbico. Ritmo de fondo: puedo hablar, voy cómodo.',
+     dc:'Por debajo del umbral aeróbico. Ritmo de fondo: puedo hablar, voy cómodo.'},
+    {z:3, css:'z3', nombre:'CAPACIDAD AERÓBICA INTENSIVA (Interumbrales)', rpe:'6 a 7', fc:[0.80,0.855],
+     db:'Mitad inferior entre los dos umbrales. Ritmo sostenido y concentrado: puedo hablar con frases cortas.',
+     dc:'Mitad inferior entre los dos umbrales. Ritmo sostenido (tipo maratón): puedo hablar con frases cortas.'},
+    {z:4, css:'z4', nombre:'CAPACIDAD AERÓBICA INTENSIVA (Interumbrales)', rpe:'7 a 8', fc:[0.855,0.91],
+     db:'Mitad superior entre los dos umbrales, cerca del umbral anaeróbico. Esfuerzo exigente: puedo hablar pero no apetece.',
+     dc:'Mitad superior entre los dos umbrales, cerca del umbral anaeróbico. Esfuerzo exigente: puedo hablar pero no apetece.'},
+    {z:5, css:'z5', nombre:'POTENCIA AERÓBICA (VO2max)', rpe:'8 a 10', fc:[0.91,1.00],
+     db:'Por encima del umbral anaeróbico (VO2max). No puedo hablar o solo monosílabos, respiración fuerte.',
+     dc:'Por encima del umbral anaeróbico (VO2max). No puedo hablar o solo monosílabos, respiración fuerte.'},
+    {z:6, css:'z6', nombre:'CAPACIDAD ANAERÓBICA', rpe:'9 a 10', fc:null,
+     db:'Por encima de la potencia aeróbica máxima. Ritmo casi máximo, quemazón muscular.',
+     dc:'Por encima de la velocidad aeróbica máxima. Ritmo casi máximo, quemazón muscular.'},
+    {z:7, css:'z7', nombre:'NEUROMUSCULAR', rpe:'10', fc:null,
+     db:'Sprint máximo, a tope. Concentración 100 % en el pedaleo.',
+     dc:'Sprint máximo, a tope. Concentración 100 % en la zancada.'}
+  ];
+
+  // límites base: valores estimados a 12h, 4h, 1h, 5min y 30s
+  const T_LIMITES = [43200, 14400, 3600, 300, 30];
+  const EXTRA_CARRERA = 0.06;
+  const DESPLAZA_PERFIL_CARRERA = 2;
+
+  const PERFILES = [
+    {max:4.5,      n:'ULTRAFONDISTA',
+     db:'Grandísima resistencia a la fatiga: pierde muy poca potencia con el paso de las horas.',
+     dc:'Grandísima resistencia a la fatiga: pierde muy poca velocidad con el paso de las horas.'},
+    {max:6.5,      n:'FONDISTA',
+     db:'Le van mejor las pruebas largas: pierde menos potencia con el paso de las horas que el promedio.',
+     dc:'Le van mejor las pruebas largas: pierde menos velocidad con el paso de las horas que el promedio.'},
+    {max:8.5,      n:'EQUILIBRADO',
+     db:'Más o menos en el promedio de los deportistas de resistencia.',
+     dc:'Más o menos en el promedio de los deportistas de resistencia.'},
+    {max:10.5,     n:'GLUCOLÍTICO',
+     db:'Pierde más potencia con el paso de las horas que el promedio de deportistas de resistencia.',
+     dc:'Pierde más velocidad con el paso de las horas que el promedio de deportistas de resistencia.'},
+    {max:Infinity, n:'SPRINTER',
+     db:'Pierde mucha más potencia con las horas que la mayoría: lo suyo son las pruebas cortas.',
+     dc:'Pierde mucha más velocidad con las horas que la mayoría: lo suyo son las pruebas cortas.'}
+  ];
+
+  const TEXTOS = {
+    bici: {
+      detallePerdida: "La misma proporción de 10' a 20', de 20' a 40', de 1h a 2h… Cuanto menor sea, más fondista; cuanto mayor, más explosivo.",
+      tituloSec3: 'Potencias estimadas',
+      notaSec3: 'Potencia máxima estimada sostenible en cada duración, según la ley de potencias. Ojo: el modelo asume condiciones óptimas; en pruebas largas factores como calor, viento o deshidratación restan.',
+      tituloSec4: 'CP y W′',
+      notaSec4: 'Estimación con el modelo clásico de potencia crítica de 2 parámetros (recta trabajo-tiempo), calculada con los mismos esfuerzos. Describe bien esfuerzos de ~2 a 20 minutos; fuera de ese rango tómalo como orientativo.',
+      tituloCP: 'Potencia crítica (CP)',
+      tituloWp: 'W′ (reserva de trabajo)',
+      detalleWp: 'Trabajo disponible por encima de la CP, según el modelo.',
+      tituloSec5: 'Ley de potencias vs. potencia crítica',
+      notaSec5: 'Entre ~10 y 20 minutos las dos curvas casi se superponen. Al alargar el esfuerzo, la potencia crítica se aplana hacia su asíntota, mientras que la ley de potencias sigue descendiendo.',
+      notaZonas: 'Zonas calculadas a partir de la ley de potencias: límites en 12 h, 4 h, mitad de la franja 4 h–1 h (Z3/Z4), 1 h, 5 min y 30 s.',
+      thMedida: 'Potencia',
+      leyendaCrit: 'Modelo potencia crítica',
+      ejeY: 'POTENCIA (W)',
+      tooltipCrit: 'Potencia crítica'
+    },
+    carrera: {
+      detallePerdida: "La misma proporción de 10' a 20', de 20' a 40', de 1h a 2h… Cuanto menor sea, más fondista; cuanto mayor, más explosivo.",
+      tituloSec3: 'Ritmos estimados',
+      notaSec3: 'Ritmo máximo estimado por kilómetro sostenible en cada duración, según la ley de potencias. Ojo: el modelo asume condiciones óptimas; en pruebas largas factores como calor, viento, desnivel o deshidratación restan.',
+      tituloSec4: 'VC y D′',
+      notaSec4: 'Estimación con el modelo clásico de velocidad crítica de 2 parámetros (recta distancia-tiempo), calculada con los mismos esfuerzos. Describe bien esfuerzos de ~2 a 20 minutos; fuera de ese rango tómalo como orientativo.',
+      tituloCP: 'Velocidad crítica (VC)',
+      tituloWp: 'D′ (reserva de distancia)',
+      detalleWp: 'Metros disponibles por encima de la VC, según el modelo.',
+      tituloSec5: 'Ley de potencias vs. velocidad crítica',
+      notaSec5: 'Entre ~10 y 20 minutos las dos curvas casi se superponen. Al alargar el esfuerzo, la velocidad crítica se aplana hacia su asíntota, mientras que la ley de potencias sigue empeorando el ritmo.',
+      notaZonas: 'Zonas calculadas a partir de la ley de potencias: límites en 12 h, 4 h, mitad de la franja 4 h–1 h (Z3/Z4), 1 h, 5 min y 30 s.',
+      thMedida: 'Ritmo por km',
+      leyendaCrit: 'Modelo velocidad crítica',
+      ejeY: 'RITMO (min/km) · más rápido arriba',
+      tooltipCrit: 'Velocidad crítica'
+    }
+  };
+
+  function aplicarModo(m, persistir = true){
+    modo = m;
+    if (persistir){
+      depActivo().modo = m;
+      guardarEstado();
+    }
+    $('tabBici').classList.toggle('activo', m==='bici');
+    $('tabCarrera').classList.toggle('activo', m==='carrera');
+    $('instBici').style.display = m==='bici' ? '' : 'none';
+    $('instCarrera').style.display = m==='carrera' ? '' : 'none';
+    $('cabBici').style.display = m==='bici' ? '' : 'none';
+    $('cabCarrera').style.display = m==='carrera' ? '' : 'none';
+    $('filasBici').style.display = m==='bici' ? '' : 'none';
+    $('filasCarrera').style.display = m==='carrera' ? '' : 'none';
+    $('cajaPeso').style.display = m==='bici' ? '' : 'none';
+    const t = TEXTOS[m];
+    $('detallePerdida').textContent = t.detallePerdida;
+    $('tituloSec3').textContent = t.tituloSec3;
+    $('notaSec3').textContent = t.notaSec3;
+    $('tituloSec4').textContent = t.tituloSec4;
+    $('notaSec4').textContent = t.notaSec4;
+    $('tituloCP').textContent = t.tituloCP;
+    $('tituloWp').textContent = t.tituloWp;
+    $('detalleWp').textContent = t.detalleWp;
+    $('tituloSec5').textContent = t.tituloSec5;
+    $('notaSec5').textContent = t.notaSec5;
+    $('notaZonas').textContent = t.notaZonas;
+    $('thMedida').textContent = t.thMedida;
+    calcular();
+  }
+  $('tabBici').addEventListener('click', () => aplicarModo('bici', true));
+  $('tabCarrera').addEventListener('click', () => aplicarModo('carrera', true));
+
+  /* ---------- cálculo y pintado ---------- */
+  function calcular(){
+    const {puntos, avisos} = leerPuntos();
+    $('avisos').innerHTML = '';
+
+    const zona = $('zonaResultados');
+    if (puntos.length < 2){
+      zona.classList.add('apagado');
+      if (avisos.length===0 && puntos.length===1)
+        avisos.push('Introduce al menos un esfuerzo más (mínimo 2) para calcular la ley de potencias.');
+      pintarAvisos(avisos);
+      return;
+    }
+    pintarAvisos(avisos);
+    zona.classList.remove('apagado');
+
+    const pl = ajustePowerLaw(puntos);
+    const cc = ajusteCritico(puntos);
+    const tRef = puntos[puntos.length-1].t;
+    const V = (modo === 'bici')
+      ? (t => pl.A * Math.pow(t, pl.B))
+      : (t => t <= tRef ? pl.A * Math.pow(t, pl.B)
+                        : pl.A * Math.pow(tRef, pl.B) * Math.pow(t/tRef, pl.B - EXTRA_CARRERA));
+    pl.fn = V;
+    const peso = parseFloat($('peso').value) || null;
+    const fcmax = parseFloat($('fcmax').value) || null;
+
+    /* stats */
+    const perdida = (1 - Math.pow(2, pl.B)) * 100;
+    $('perdida').innerHTML = fmt(perdida,1) + '<small> %</small>';
+    const pRed = Math.round(perdida*10)/10;
+    const despl = (modo === 'carrera') ? DESPLAZA_PERFIL_CARRERA : 0;
+    const perf = PERFILES.find(pf => pRed < pf.max - despl);
+    $('perfil').textContent = perf.n;
+    $('detallePerfil').textContent = modo==='bici' ? perf.db : perf.dc;
+    $('r2').textContent = puntos.length > 2 ? pl.r2.toFixed(4).replace('.',',') : '—';
+
+    const selloEl = $('selloR2'), notaR2 = $('notaR2');
+    if (puntos.length === 2){
+      selloEl.innerHTML = '<span class="sello medio">2 puntos</span>';
+      notaR2.textContent = 'Con solo 2 esfuerzos la curva pasa exactamente por tus puntos y no se puede valorar la calidad del ajuste (R²). Añade un tercero para comprobarla.';
+    } else if (pl.r2 >= 0.98){
+      selloEl.innerHTML = '<span class="sello ok">Ajuste excelente · R² ' + pl.r2.toFixed(4).replace('.',',') + '</span>';
+      notaR2.textContent = 'Los datos siguen muy bien una ley de potencias: las estimaciones son fiables.';
+    } else if (pl.r2 >= 0.95){
+      selloEl.innerHTML = '<span class="sello medio">Ajuste aceptable · R² ' + pl.r2.toFixed(3).replace('.',',') + '</span>';
+      notaR2.textContent = 'El ajuste es razonable, pero algún esfuerzo se sale de la curva: comprueba que todos sean máximos y en condiciones similares.';
+    } else {
+      selloEl.innerHTML = '<span class="sello malo">Ajuste pobre · R² ' + pl.r2.toFixed(3).replace('.',',') + '</span>';
+      notaR2.textContent = 'Los puntos no siguen bien una ley de potencias: probablemente algún esfuerzo no fue máximo o se hizo en condiciones muy distintas.';
+    }
+
+    /* tabla de estimaciones */
+    let cab = '<th></th>', fila;
+    if (modo === 'bici'){
+      fila = '<td class="gris">Potencia' + (peso? ' · W/kg':'') + '</td>';
+      for (const d of DURACIONES_TABLA){
+        cab += '<th>' + d.n + '</th>';
+        const w = V(d.t);
+        fila += '<td class="principal">' + fmt(w) + ' W' +
+                (peso ? '<br><span style="color:var(--gris);font-size:13px;font-weight:400">' + fmt(w/peso,2) + ' W/kg</span>' : '') + '</td>';
+      }
+    } else {
+      fila = '<td class="gris">Ritmo/km · km/h</td>';
+      for (const d of DURACIONES_TABLA){
+        cab += '<th>' + d.n + '</th>';
+        const v = V(d.t);
+        fila += '<td class="principal">' + fmtRitmo(1000/v, false) +
+                '<br><span style="color:var(--gris);font-size:13px;font-weight:400">' + fmt(v*3.6,1) + ' km/h</span></td>';
+      }
+    }
+    $('cabEstimaciones').innerHTML = cab;
+    $('filaEstW').innerHTML = fila;
+
+    /* CP-W′ / VC-D′ */
+    if (modo === 'bici'){
+      $('cp').innerHTML = fmt(cc.crit) + '<small> W</small>';
+      $('cpkg').textContent = peso ? (cc.crit/peso).toFixed(2).replace('.',',') + ' W/kg — máxima potencia teóricamente sostenible según el modelo CP.'
+                                   : 'Máxima potencia teóricamente sostenible según el modelo CP.';
+      $('wprima').innerHTML = fmt(cc.res/1000,1) + '<small> kJ</small>';
+    } else {
+      $('cp').innerHTML = fmtRitmo(1000/cc.crit, false) + '<small> /km</small>';
+      $('cpkg').textContent = fmt(cc.crit,2) + ' m/s · ' + fmt(cc.crit*3.6,1) + ' km/h — máxima velocidad teóricamente sostenible según el modelo VC.';
+      $('wprima').innerHTML = fmt(cc.res) + '<small> m</small>';
+    }
+
+    /* zonas (7 zonas: antigua Z3 dividida por la mitad en Z3 y Z4) */
+    const lim = T_LIMITES.map(t => V(t)); // [12h, 4h, 1h, 5m, 30s] en W o m/s
+    const midBici = (lim[1] + lim[2]) / 2;
+    const rBase = lim.map(v => 1000/v); // ritmos seg/km: [12h, 4h, 1h, 5m, 30s]
+    const midCarrera = (rBase[1] + rBase[2]) / 2;
+    // cortes para 7 zonas: [12h, 4h, mitad(4h-1h), 1h, 5m, 30s]
+    const cortesBici = [lim[0], lim[1], midBici, lim[2], lim[3], lim[4]];
+    const cortesCarrera = [rBase[0], rBase[1], midCarrera, rBase[2], rBase[3], rBase[4]];
+
+    $('thWkg').style.display = (modo==='bici' && peso) ? '' : 'none';
+    $('notaFC').textContent = fcmax ? '' : 'Introduce la FC máxima arriba para ver también las zonas de pulso.';
+    let filas = '';
+    ZONAS.forEach((zn, k) => {
+      let medida, kgTxt = '';
+      if (modo === 'bici'){
+        const bordes = [
+          [0, cortesBici[0]],
+          [cortesBici[0], cortesBici[1]],
+          [cortesBici[1], cortesBici[2]],
+          [cortesBici[2], cortesBici[3]],
+          [cortesBici[3], cortesBici[4]],
+          [cortesBici[4], cortesBici[5]],
+          [cortesBici[5], null]
+        ];
+        const [de, a] = bordes[k];
+        medida = a===null ? '&gt; ' + fmt(de) + ' W' : fmt(de) + ' – ' + fmt(a) + ' W';
+        if (peso) kgTxt = a===null ? '&gt; ' + fmt(de/peso,2) : fmt(de/peso,2) + ' – ' + fmt(a/peso,2);
+      } else {
+        if (k===0)      medida = 'Más lento de ' + fmtRitmo(cortesCarrera[0], true);
+        else if (k===6) medida = 'Más rápido de ' + fmtRitmo(cortesCarrera[5], true);
+        else            medida = fmtRitmo(cortesCarrera[k-1], false) + ' – ' + fmtRitmo(cortesCarrera[k], false) + ' /km';
+      }
+      let fcTxt = '—';
+      if (zn.fc && fcmax) fcTxt = fmt(zn.fc[0]*fcmax) + ' – ' + fmt(zn.fc[1]*fcmax) + ' ppm';
+      else if (zn.fc && !fcmax) fcTxt = fmtPct(zn.fc[0]) + ' – ' + fmtPct(zn.fc[1]) + ' % FCmáx';
+      filas += '<tr class="'+zn.css+'">'+
+        '<td><span class="chipZona">'+zn.z+'</span></td>'+
+        '<td><div class="nombreZona">'+zn.nombre+'</div></td>'+
+        '<td class="principal" style="white-space:nowrap">'+medida+'</td>'+
+        ((modo==='bici' && peso)? '<td class="gris" style="white-space:nowrap">'+kgTxt+'</td>' : '')+
+        '<td class="gris" style="white-space:nowrap">'+fcTxt+'</td>'+
+        '<td class="gris">'+zn.rpe+'</td>'+
+        '<td><div class="descZona">'+(modo==='bici'?zn.db:zn.dc)+'</div></td>'+
+      '</tr>';
+    });
+    $('cuerpoZonas').innerHTML = filas;
+
+    dibujarGrafico(puntos, pl, cc);
+  }
+
+  function pintarAvisos(avisos){
+    const el = $('avisos');
+    el.innerHTML = '';
+    for (const a of avisos){
+      const d = document.createElement('div');
+      if (a.startsWith('Recomendación') || a.startsWith('Introduce')) d.className = 'info';
+      d.textContent = a;
+      el.appendChild(d);
+    }
+  }
+
+  /* ---------- gráfico SVG (tema claro) ---------- */
+  function dibujarGrafico(puntos, pl, cc){
+    const W = 900, H = 460, ml = 64, mr = 24, mt = 24, mb = 56;
+    const iw = W - ml - mr, ih = H - mt - mb;
+    const tmin = 120, tmax = 43200;
+    const esBici = (modo === 'bici');
+    const txt = TEXTOS[modo];
+    const fPL = esBici ? (t => pl.fn(t))  : (t => 1000/pl.fn(t));
+    const fCC = esBici ? (t => cc.crit + cc.res/t)     : (t => 1000/(cc.crit + cc.res/t));
+    const yPunto = esBici ? (q => q.y) : (q => 1000/q.y);
+
+    const X = t => ml + iw * (Math.log(t/tmin) / Math.log(tmax/tmin));
+
+    let vmax = -Infinity, vmin = Infinity;
+    for (let k=0;k<=100;k++){
+      const t = tmin * Math.pow(tmax/tmin, k/100);
+      const v = fPL(t);
+      vmax = Math.max(vmax, v); vmin = Math.min(vmin, v);
+    }
+    for (const q of puntos){ vmax = Math.max(vmax,yPunto(q)); vmin = Math.min(vmin,yPunto(q)); }
+    let paso;
+    if (esBici){
+      vmax *= 1.25; vmin *= 0.92;
+      paso = (vmax-vmin) <= 320 ? 50 : 100;
+    } else {
+      vmax *= 1.06; vmin *= 0.80;
+      const candidatos = [5,10,15,20,30,60,90,120];
+      paso = candidatos.find(p => (vmax-vmin)/p <= 8) || 120;
+    }
+    const ymax = Math.ceil(vmax/paso)*paso;
+    const ymin = Math.max(0, Math.floor(vmin/paso)*paso);
+    const Y = v => esBici ? mt + ih * (1 - (v-ymin)/(ymax-ymin))
+                          : mt + ih * ((v-ymin)/(ymax-ymin));
+
+    let s = '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" id="svgG">';
+
+    // rejilla horizontal
+    for (let v=ymin; v<=ymax; v+=paso){
+      s += '<line x1="'+ml+'" y1="'+Y(v)+'" x2="'+(W-mr)+'" y2="'+Y(v)+'" stroke="#E2E8F0" stroke-width="1"/>';
+      const etiq = esBici ? fmt(v) : fmtRitmo(v,false);
+      s += '<text x="'+(ml-10)+'" y="'+(Y(v)+4)+'" fill="#64748B" font-size="12" text-anchor="end">'+etiq+'</text>';
+    }
+    // marcas de tiempo
+    const marcas = [[120,"2'"],[300,"5'"],[600,"10'"],[1200,"20'"],[2400,"40'"],[3600,'1h'],[7200,'2h'],[10800,'3h'],[18000,'5h'],[28800,'8h'],[43200,'12h']];
+    for (const [t,n] of marcas){
+      s += '<line x1="'+X(t)+'" y1="'+mt+'" x2="'+X(t)+'" y2="'+(H-mb)+'" stroke="#F1F5F9" stroke-width="1"/>';
+      s += '<text x="'+X(t)+'" y="'+(H-mb+20)+'" fill="#64748B" font-size="12" text-anchor="middle">'+n+'</text>';
+    }
+    s += '<text x="'+(ml+iw/2)+'" y="'+(H-8)+'" fill="#64748B" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1">DURACIÓN (escala logarítmica)</text>';
+    s += '<text transform="rotate(-90)" x="'+(-(mt+ih/2))+'" y="16" fill="#64748B" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1">'+txt.ejeY+'</text>';
+
+    function camino(f){
+      let d = '', dentro = false;
+      for (let k=0;k<=160;k++){
+        const t = tmin * Math.pow(tmax/tmin, k/160);
+        const v = f(t);
+        if (v > ymax || v < ymin){ dentro = false; continue; }
+        d += (dentro ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(v).toFixed(1) + ' ';
+        dentro = true;
+      }
+      return d;
+    }
+    s += '<path d="'+camino(fCC)+'" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-dasharray="7 6"/>';
+    s += '<path d="'+camino(fPL)+'" fill="none" stroke="#E0352B" stroke-width="3"/>';
+
+    // puntos del usuario
+    for (const q of puntos){
+      s += '<circle cx="'+X(q.t)+'" cy="'+Y(yPunto(q))+'" r="5.5" fill="#0F172A" stroke="#FFFFFF" stroke-width="2"/>';
+    }
+
+    // leyenda
+    const lx = W-mr-262, ly = esBici ? mt+8 : H-mb-80;
+    s += '<rect x="'+lx+'" y="'+ly+'" width="254" height="64" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" opacity="0.94"/>';
+    s += '<line x1="'+(lx+14)+'" y1="'+(ly+20)+'" x2="'+(lx+44)+'" y2="'+(ly+20)+'" stroke="#E0352B" stroke-width="3"/>';
+    s += '<text x="'+(lx+52)+'" y="'+(ly+24)+'" fill="#0F172A" font-size="13" font-weight="500">Ley de potencias (curva)</text>';
+    s += '<line x1="'+(lx+14)+'" y1="'+(ly+44)+'" x2="'+(lx+44)+'" y2="'+(ly+44)+'" stroke="#2563EB" stroke-width="2.2" stroke-dasharray="7 6"/>';
+    s += '<text x="'+(lx+52)+'" y="'+(ly+48)+'" fill="#0F172A" font-size="13" font-weight="500">'+txt.leyendaCrit+'</text>';
+
+    // línea guía del tooltip
+    s += '<line id="guia" x1="0" y1="'+mt+'" x2="0" y2="'+(H-mb)+'" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>';
+    s += '<rect id="captura" x="'+ml+'" y="'+mt+'" width="'+iw+'" height="'+ih+'" fill="transparent"/>';
+    s += '</svg>';
+
+    $('grafico').innerHTML = s;
+
+    const svg = $('svgG'), cap = $('captura'), guia = $('guia'), tip = $('tooltip');
+    cap.addEventListener('mousemove', function(ev){
+      const rect = svg.getBoundingClientRect();
+      const esc = rect.width / W;
+      const xsvg = (ev.clientX - rect.left) / esc;
+      const frac = Math.min(1, Math.max(0, (xsvg - ml)/iw));
+      const t = tmin * Math.pow(tmax/tmin, frac);
+      let linPL, linCC;
+      if (esBici){
+        linPL = 'Ley de potencias: ' + fmt(pl.fn(t)) + ' W';
+        linCC = txt.tooltipCrit + ': ' + fmt(cc.crit + cc.res/t) + ' W';
+      } else {
+        linPL = 'Ley de potencias: ' + fmtRitmo(1000/pl.fn(t), true);
+        linCC = txt.tooltipCrit + ': ' + fmtRitmo(1000/(cc.crit + cc.res/t), true);
+      }
+      guia.setAttribute('x1', xsvg); guia.setAttribute('x2', xsvg);
+      guia.style.display = '';
+      tip.innerHTML = '<div class="t">'+fmtDur(t)+'</div>'+
+        '<div class="pl">'+linPL+'</div>'+
+        '<div class="cp">'+linCC+'</div>';
+      tip.style.display = 'block';
+      const caja = $('grafico').getBoundingClientRect();
+      let px = ev.clientX - caja.left + 16;
+      if (px > caja.width - 210) px = ev.clientX - caja.left - 210;
+      tip.style.left = px + 'px';
+      tip.style.top  = (ev.clientY - caja.top - 20) + 'px';
+    });
+    cap.addEventListener('mouseleave', function(){
+      guia.style.display = 'none'; tip.style.display = 'none';
+    });
+  }
+
+  /* ---------- inicialización ---------- */
+  cargarEstado();
+  renderTabsDeportistas();
+  cargarDeportistaAlFormulario();
+})();
+</script>
+</body>
+</html>
